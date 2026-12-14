@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Congress">
+<meta name="theme-color" content="#0b5c63">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Know your Congress</title>
+<meta name="description" content="A phone-friendly learning app for the 535 members of the U.S. Congress seated in January 2027. Daily flashcards with spaced repetition, multiple-choice quizzes matching faces, names, states and parties, a streak counter, and a searchable directory with private notes. Similar to a language-learning app, but for senators and representatives.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1416);--card:light-dark(#f2f5f5,#1a2225);--ink:light-dark(#101517,#eef3f3);--mute:light-dark(#56636a,#9fb0b6);--main:light-dark(#0b5c63,#2a9aa4);--main-ink:#fff;--hot:#ff5a36;--D:light-dark(#1f56c9,#6b9bff);--R:light-dark(#c62828,#ff7a72);--I:light-dark(#6a4c93,#b89ae6);--line:light-dark(#d9e0e2,#2b363a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Public Sans",system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:10px 16px;background:var(--card);font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.pri{background:var(--main);color:var(--main-ink)}
+header{background:var(--main);color:var(--main-ink);padding:calc(14px + env(safe-area-inset-top)) 18px 16px;display:flex;align-items:center;gap:12px}
+header h1{font-size:22px;line-height:1.05;margin:0;font-weight:800;flex:1}
+.pill{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.16);border-radius:99px;padding:6px 12px;font-weight:800;font-size:15px}
+.flame{width:16px;height:18px;fill:var(--hot)}
+main{max-width:640px;margin:0 auto;padding:16px}
+nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{background:none;border-radius:0;min-height:60px;font-size:13px;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px}
+nav button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2}
+nav button[aria-current=page]{color:var(--main)}
+h2{font-size:32px;line-height:1.05;margin:6px 0 8px;font-weight:800}
+.sub{color:var(--mute);margin:0 0 16px}
+.goal{height:14px;border-radius:99px;background:var(--card);overflow:hidden;margin:8px 0 18px}
+.goal i{display:block;height:100%;background:var(--hot);border-radius:99px;transition:width .3s}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grow{flex:1}
+select,input[type=search],input[type=url],textarea{width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);font-size:16px}
+.flash{background:var(--card);border-radius:24px;padding:18px;text-align:center;margin:14px 0}
+a{color:var(--main)}
+.ph{display:block;margin:0 auto;width:150px;height:184px;border-radius:18px;object-fit:cover;background:var(--line)}
+.ini{display:grid;place-items:center;margin:0 auto;width:150px;height:184px;border-radius:18px;font-size:56px;font-weight:800;color:#fff}
+.clue{font-size:15px;color:var(--mute);margin-top:12px}
+.flash:has(.ans:not([hidden])) :is(.ph,.ini){width:120px;height:146px;font-size:40px}
+.ans h3{font-size:28px;line-height:1.1;margin:14px 0 4px}
+.tag{display:inline-block;border-radius:8px;padding:2px 8px;font-size:13px;font-weight:800;color:#fff}
+.bg{text-align:left;font-size:15px;margin:10px 0 0}
+.grades{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.grades button:nth-child(1){background:light-dark(#fde3dc,#4a221a)}
+.grades button:nth-child(3){background:light-dark(#d7f0ee,#143a3d)}
+.opts{display:grid;gap:10px;margin-top:14px}
+.opts button{text-align:left;background:var(--bg);border:2px solid var(--line);font-size:17px}
+.opts button.ok{border-color:#1a9a58;background:light-dark(#dcf5e7,#123524)}
+.opts button.no{border-color:var(--hot);background:light-dark(#fde3dc,#4a221a)}
+.q{font-size:21px;font-weight:800;line-height:1.2;margin:12px 0 0}
+.list{display:grid;gap:2px;margin-top:12px}
+.item{display:flex;gap:12px;align-items:center;text-align:left;background:none;border-radius:12px;padding:8px;font-weight:400}
+.item img,.item .mini{width:44px;height:54px;border-radius:10px;object-fit:cover;flex:none}
+.mini{display:grid;place-items:center;color:#fff;font-weight:800}
+.item b{display:block}
+.item small{color:var(--mute)}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--line)}
+.bars div{display:grid;grid-template-columns:8.5em minmax(0,1fr) 3em;gap:8px;align-items:center;margin:8px 0;font-size:15px}
+.bars span{height:14px;border-radius:99px;background:var(--card);overflow:hidden}
+.bars span i{display:block;height:100%;background:var(--main)}
+.big{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0 20px}
+.big div{background:var(--card);border-radius:16px;padding:12px}
+.big b{display:block;font-size:30px;line-height:1.1}
+.big small{color:var(--mute)}
+dialog{border:0;border-radius:24px 24px 0 0;padding:0;width:100%;max-width:640px;margin:auto auto 0;max-height:92vh;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+.sheet{padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
+.links a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:12px;background:var(--card);color:var(--ink);text-decoration:none;font-weight:600}
+.flag{background:light-dark(#fff1d6,#3a2d10);border-radius:12px;padding:8px 12px;font-size:14px;margin:10px 0}
+.note{font-size:13px;color:var(--mute)}
+label{font-weight:600;font-size:15px;display:block;margin:14px 0 6px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.chips button{flex:none;min-height:40px;border-radius:99px;font-size:15px}
+.chips button[aria-pressed=true]{background:var(--main);color:var(--main-ink)}
+.done{font-size:64px;line-height:1}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Know your Congress</h1>
+  <span class="pill" title="Day streak"><svg class="flame" viewBox="0 0 16 18"><path d="M8 0c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2-6 2 1 2 3 2 3 1-3 2-5 2-8z"/></svg><span id="streak">0</span></span>
+  <span class="pill" title="Points today"><span id="xp">0</span>&nbsp;XP</span>
+</header>
+<main id="view"><p>Loading members…</p></main>
+<nav id="nav">
+  <button data-v="learn" aria-current="page"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h5"/></svg>Learn</button>
+  <button data-v="quiz"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.7M12 17h.01"/></svg>Quiz</button>
+  <button data-v="people"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/></svg>People</button>
+  <button data-v="progress"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Progress</button>
+</nav>
+<dialog id="dlg"><div class="sheet" id="sheet"></div></dialog>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const STATES={AL:'Alabama',AK:'Alaska',AZ:'Arizona',AR:'Arkansas',CA:'California',CO:'Colorado',CT:'Connecticut',DE:'Delaware',FL:'Florida',GA:'Georgia',HI:'Hawaii',ID:'Idaho',IL:'Illinois',IN:'Indiana',IA:'Iowa',KS:'Kansas',KY:'Kentucky',LA:'Louisiana',ME:'Maine',MD:'Maryland',MA:'Massachusetts',MI:'Michigan',MN:'Minnesota',MS:'Mississippi',MO:'Missouri',MT:'Montana',NE:'Nebraska',NV:'Nevada',NH:'New Hampshire',NJ:'New Jersey',NM:'New Mexico',NY:'New York',NC:'North Carolina',ND:'North Dakota',OH:'Ohio',OK:'Oklahoma',OR:'Oregon',PA:'Pennsylvania',RI:'Rhode Island',SC:'South Carolina',SD:'South Dakota',TN:'Tennessee',TX:'Texas',UT:'Utah',VT:'Vermont',VA:'Virginia',WA:'Washington',WV:'West Virginia',WI:'Wisconsin',WY:'Wyoming',DC:'District of Columbia',PR:'Puerto Rico',GU:'Guam',VI:'U.S. Virgin Islands',AS:'American Samoa',MP:'Northern Mariana Islands'};
+const PARTY={D:'Democrat',R:'Republican',I:'Independent'};
+const INT=[0,1,3,7,14,30,60];          // days until next review, by box
+const GOAL=30, NEW_PER_DAY=10;
+let M=[], byId={}, S={}, ST={xp:0,streak:0,last:'',day:'',dayxp:0}, deck='MN', view='learn';
+let db=null, uid=null;
+
+// local calendar day number (not UTC)
+const dayNum=(d=new Date())=>Math.floor((d.getTime()-d.getTimezoneOffset()*6e4)/864e5);
+const today=()=>dayNum();
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const seat=m=>m.chamber==='Senate'?`Senator · ${STATES[m.state]}`:(['DC','PR','GU','VI','AS','MP'].includes(m.state)?`Delegate · ${STATES[m.state]}`:`Rep · ${m.state}-${m.district===0?'At large':m.district}`);
+const pc=p=>`var(--${PARTY[p]?p:'I'})`;
+const initials=m=>(m.first[0]||'')+(m.last[0]||'');
+const face=(m,cls)=>m.photo&&PH[m.id]?`<img class="${cls}" src="${PH[m.id]}" alt="Photo of ${esc(m.name)}" loading="lazy">`:`<div class="${cls==='ph'?'ini':'mini'}" style="background:${pc(m.party)}" aria-label="No photo yet">${esc(initials(m))}</div>`;
+const voting=m=>!['DC','PR','GU','VI','AS','MP'].includes(m.state);
+
+// ---------- storage: private db docs, with a local copy ----------
+const LS='kyc1';
+function loadLocal(){try{const o=JSON.parse(localStorage.getItem(LS)||'{}');S=o.S||{};Object.assign(ST,o.ST||{})}catch(e){}}
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({S,ST}))}catch(e){}}
+const pending=new Map(); let timer=0;
+function save(id){ if(id) pending.set(id,1); pending.set('_stats',1); saveLocal(); clearTimeout(timer); timer=setTimeout(flush,800) }
+async function flush(){
+  if(!db||!uid) return;
+  for(const id of [...pending.keys()]){
+    pending.delete(id);
+    const v=id==='_stats'?ST:S[id];
+    try{ await db.doc(`data/users/${uid}/${id}`).set(v) }catch(e){ pending.set(id,1) }
+  }
+}
+// ---------- learning state ----------
+function award(x){
+  const t=today();
+  if(ST.day!==t){ST.day=t;ST.dayxp=0}
+  if(ST.last!==t){ ST.streak = ST.last===t-1 ? ST.streak+1 : 1; ST.last=t }
+  ST.xp+=x; ST.dayxp+=x; ST.t=Date.now(); hdr();
+}
+function grade(id,g){ // g: 0 again, 1 good, 2 easy
+  const s=S[id]||(S[id]={}); if(s.b==null)Object.assign(s,{b:0,d:today(),r:0,w:0,f:today()});
+  s.m=g===0;
+  if(g===0){s.b=0;s.d=today();s.w++} else {s.b=Math.min(6,s.b+g);s.d=today()+INT[s.b];s.r++}
+  s.t=Date.now(); save(id);
+}
+function hdr(){
+  const live=ST.last>=today()-1?ST.streak:0;
+  $('#streak').textContent=live; $('#xp').textContent=ST.day===today()?ST.dayxp:0;
+}
+const C=id=>S[id]&&S[id].b!=null?S[id]:null; // a card that has been studied
+const inDeck=m=>deck==='all'||(deck==='Senate'||deck==='House'?m.chamber===deck:deck==='new'?m.new:deck==='lead'?!!m.role:deck==='cmte'?!!m.cmte:deck==='missed'?!!(C(m.id)&&C(m.id).m):m.state===deck);
+const missed=()=>M.filter(m=>C(m.id)&&C(m.id).m);
+function queue(){
+  const t=today(), pool=M.filter(inDeck);
+  if(deck==='missed') return shuffle(pool);
+  const due=pool.filter(m=>C(m.id)&&C(m.id).d<=t).sort((a,b)=>S[a.id].d-S[b.id].d);
+  const introduced=Object.values(S).filter(s=>s.f===t).length;
+  const fresh=shuffle(pool.filter(m=>!C(m.id))).slice(0,Math.max(0,NEW_PER_DAY-introduced));
+  return [...due,...fresh];
+}
+
+// ---------- views ----------
+let Q=[], cur=null, ans=null, opts=[];
+// lesson order: home state first, then leaders, then the chambers
+const LESSONS=()=>[['MN','Minnesota (your state)'],['lead','Party leaders'],['cmte','Committee leaders'],['Senate','The Senate'],['new','New in 2027'],['House','The House'],['all','Everyone'],
+  ...[...new Set(M.map(m=>m.state))].filter(s=>s!=='MN').sort((a,b)=>STATES[a].localeCompare(STATES[b])).map(s=>[s,STATES[s]])];
+function deckPicker(){
+  const known=k=>{const old=deck;deck=k;const a=M.filter(inDeck);deck=old;return `${a.filter(m=>C(m.id)&&C(m.id).b>=3).length}/${a.length}`};
+  const n=missed().length;
+  return `<label for="deck">Lesson</label><select id="deck">${n?`<option value="missed">Missed faces (${n})</option>`:''}${LESSONS().map(([k,l])=>`<option value="${k}">${esc(l)} · ${known(k)} known</option>`).join('')}</select>`;
+}
+function bindDeck(after){const d=$('#deck');d.value=deck;d.onchange=e=>{deck=e.target.value;ST.deck=deck;save();after()}}
+function goalBar(){const p=Math.min(100,(ST.day===today()?ST.dayxp:0)/GOAL*100);return `<div class="goal" role="progressbar" aria-label="Daily goal" aria-valuenow="${p|0}" aria-valuemin="0" aria-valuemax="100"><i style="width:${p}%"></i></div>`}
+const fact=m=>m.role||m.cmte||m.bg.replace(/^Born \d+\.\s*/,'');
+const norm=x=>x.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z ]/g,'').replace(/\s+/g,' ').trim();
+// lookalikes: same chamber, same state first, then same party
+function choices(m){
+  const pool=M.filter(x=>x.id!==m.id&&x.chamber===m.chamber&&x.name!=='Seat undecided');
+  const pick=[...shuffle(pool.filter(x=>x.state===m.state)),...shuffle(pool.filter(x=>x.party===m.party&&x.state!==m.state))];
+  return shuffle([m.name,...[...new Set(pick.map(x=>x.name))].slice(0,3)]);
+}
+function answer(ok){
+  const m=cur; ans.ok=ok; grade(m.id,ok?1:0); award(ok?5:1);
+  if(!ok) Q.splice(Math.min(3,Q.length),0,m);
+  learn();
+}
+function learn(){
+  if(!cur){Q=queue(); cur=Q.shift()||null; ans=null; if(cur) opts=choices(cur)}
+  const v=$('#view');
+  if(!cur){
+    const order=LESSONS().map(l=>l[0]), next=order[order.indexOf(deck)+1];
+    const nm=missed().length;
+    v.innerHTML=`<h2>${deck==='missed'?'Missed faces cleared':'Lesson done for today'}</h2><p class="sub">Come back tomorrow to keep your streak. Faces you know come back on a schedule so they stick.</p>${goalBar()}<p class="done" aria-hidden="true">✓</p>
+     <p class="row">${nm?`<button class="pri" id="rev">Review missed faces (${nm})</button>`:''}${next&&deck!=='missed'?`<button ${nm?'':'class="pri"'} id="next">Next lesson: ${esc(LESSONS().find(l=>l[0]===next)[1])}</button>`:''}<button id="more">10 more new faces</button></p>${deckPicker()}`;
+    bindDeck(()=>{cur=null;learn()});
+    nm&&($('#rev').onclick=()=>{deck='missed';cur=null;learn()});
+    next&&deck!=='missed'&&($('#next').onclick=()=>{deck=next;ST.deck=deck;save();cur=null;learn()});
+    $('#more').onclick=()=>{const t=today();for(const s of Object.values(S))if(s.f===t)s.f=-1;if(deck==='missed')deck=ST.deck||'MN';cur=null;learn()};
+    return}
+  const m=cur, c=C(m.id), typed=c&&c.r>=3, isNew=!c, nm=missed().length;
+  const feedback=ans&&ans.ok!=null?`<p class="flag" style="background:${ans.ok?'light-dark(#dcf5e7,#123524)':'light-dark(#fde3dc,#4a221a)'}"><b>${ans.ok?'Right!':'Not quite. It’s '+esc(m.name)+'.'}</b> ${esc(PARTY[m.party]||'')} · ${esc(seat(m))}. ${esc(fact(m))}${S[m.id]&&S[m.id].n?`<br><b>Your note:</b> ${esc(S[m.id].n)}`:''}</p><p class="row"><button class="pri grow" id="cont">Continue</button><button id="det">Details</button></p>`:'';
+  v.innerHTML=`<h2>${typed?'Type the name':'Who is this?'}</h2><p class="sub">${Q.length+1} left${deck==='missed'?' in missed faces':' today'}${isNew?' · new face':''}${nm&&deck!=='missed'?` · <a href="#" id="rev">review ${nm} missed</a>`:''}</p>${goalBar()}
+  <div class="flash">${face(m,'ph')}${m.photo?'':`<p class="clue">${esc(seat(m))} · ${esc(PARTY[m.party]||'')}<br>No official photo yet: guess from the seat.</p>`}</div>
+  ${typed?`<form id="tf" class="row"><input id="ti" class="grow" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="First and last name" aria-label="Name" ${ans?'disabled':''} value="${esc(ans&&ans.typed||'')}" style="min-height:48px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);font-size:17px">${ans?'':'<button class="pri">Check</button>'}</form>${ans?'':'<p><button id="idk">I don’t know</button></p>'}`
+    :`<div class="opts">${opts.map((o,i)=>`<button data-i="${i}" class="${!ans?'':o===m.name?'ok':(ans.pick===i?'no':'')}" ${ans?'disabled':''}>${esc(o)}</button>`).join('')}</div>`}
+  ${feedback}${ans?'':deckPicker()}`;
+  if(!ans) bindDeck(()=>{cur=null;learn()});
+  $('#rev')&&($('#rev').onclick=e=>{e.preventDefault();deck='missed';cur=null;learn()});
+  if(ans){$('#cont').onclick=()=>{cur=Q.shift()||null;ans=null;if(cur)opts=choices(cur);learn();window.scrollTo(0,0)};$('#det').onclick=()=>detail(m.id);$('#cont').focus();return}
+  if(typed){
+    $('#tf').onsubmit=e=>{e.preventDefault();const t=norm($('#ti').value);if(!t)return;const ln=norm(m.last),full=norm(m.name);
+      ans={typed:$('#ti').value};answer(t===full||t===ln||t.split(' ').includes(ln)||full.includes(t)&&t.includes(' '))};
+    $('#idk').onclick=()=>{ans={typed:''};answer(false)};
+    $('#ti').focus();
+  } else v.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{ans={pick:+b.dataset.i};answer(opts[+b.dataset.i]===m.name)});
+}
+
+const MODES={face:'Face → name',state:'Name → state',seat:'Seat → name',party:'Name → party',mix:'Mixed'};
+let qmode='mix', qz=null;
+function makeQ(mode){
+  const pool=M.filter(inDeck).filter(voting); const all=M.filter(voting);
+  if(mode==='mix') mode=shuffle(['face','face','state','seat','party'])[0];
+  const base=mode==='face'?pool.filter(m=>m.photo):pool; if(!base.length) return null;
+  // favour faces you have seen but not mastered
+  const weighted=base.filter(m=>C(m.id)&&C(m.id).b<4); const m=(weighted.length&&Math.random()<.6?shuffle(weighted):shuffle(base.slice()))[0];
+  const same=all.filter(x=>x.id!==m.id&&x.chamber===m.chamber);
+  if(mode==='party') return {m,ask:`Which party is <b>${esc(m.name)}</b> in?`,opts:shuffle(['Democrat','Republican','Independent']),right:PARTY[m.party]};
+  if(mode==='state'){const st=shuffle(Object.keys(STATES).filter(s=>s!==m.state&&all.some(x=>x.state===s))).slice(0,3).map(s=>STATES[s]);return {m,ask:`Which state does <b>${esc(m.name)}</b> represent?`,opts:shuffle([STATES[m.state],...st]),right:STATES[m.state]}}
+  const near=shuffle(same.filter(x=>x.party===m.party)).slice(0,2).concat(shuffle(same).slice(0,3));
+  const names=[...new Set(near.map(x=>x.name))].filter(n=>n!==m.name).slice(0,3);
+  if(mode==='face') return {m,img:true,ask:'Who is this?',opts:shuffle([m.name,...names]),right:m.name};
+  const others=shuffle(same.filter(x=>x.state!==m.state||x.chamber==='House')).filter(x=>x.name!==m.name).slice(0,3).map(x=>x.name);
+  return {m,ask:m.chamber==='Senate'?`Who is a senator from <b>${esc(STATES[m.state])}</b>?`:`Who represents <b>${esc(m.state)}-${m.district===0?'At large':m.district}</b>?`,opts:shuffle([m.name,...others]),right:m.name};
+}
+function quiz(){
+  const v=$('#view');
+  if(!qz){v.innerHTML=`<h2>Quiz</h2><p class="sub">Ten quick questions. Correct answers move a face toward mastered; misses bring it back for review.</p>${goalBar()}<label>Question type</label><div class="chips" role="group">${Object.entries(MODES).map(([k,l])=>`<button data-m="${k}" aria-pressed="${k===qmode}">${l}</button>`).join('')}</div>${deckPicker()}<p style="margin-top:18px"><button class="pri" id="start" style="width:100%">Start quiz</button></p>`;
+    $('#deck').value=deck; $('#deck').onchange=e=>deck=e.target.value;
+    v.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{qmode=b.dataset.m;quiz()});
+    $('#start').onclick=()=>{qz={n:0,ok:0,q:makeQ(qmode),a:null};if(!qz.q){qz=null;return}quiz()}; return}
+  if(qz.n>=10){v.innerHTML=`<h2>${qz.ok} of 10</h2><p class="sub">${qz.ok>=8?'Strong round.':qz.ok>=5?'Good progress.':'These faces will come back in Learn.'} You earned ${qz.ok*3} XP.</p>${goalBar()}<p class="row"><button class="pri" id="again">Play again</button><button id="back">Change settings</button></p>`;
+    $('#again').onclick=()=>{qz={n:0,ok:0,q:makeQ(qmode),a:null};quiz()};$('#back').onclick=()=>{qz=null;quiz()};return}
+  const q=qz.q, m=q.m;
+  v.innerHTML=`<p class="sub" style="margin-top:6px">Question ${qz.n+1} of 10 · ${qz.ok} right</p>${goalBar()}<div class="flash">${q.img?face(m,'ph'):''}<p class="q">${q.ask}</p></div>
+   <div class="opts">${q.opts.map((o,i)=>`<button data-i="${i}" class="${qz.a===null?'':o===q.right?'ok':(qz.a===i?'no':'')}" ${qz.a===null?'':'disabled'}>${esc(o)}</button>`).join('')}</div>
+   ${qz.a===null?'':`<p class="bg"><b>${esc(m.name)}</b>, ${esc(PARTY[m.party]||'')} · ${esc(seat(m))}. ${esc(m.bg)}</p><p class="row"><button class="pri grow" id="next">Next</button><button id="det">Details</button></p>`}`;
+  if(qz.a===null) v.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{
+    const i=+b.dataset.i, ok=q.opts[i]===q.right; qz.a=i; if(ok){qz.ok++;award(3)}
+    const s=C(m.id); if(ok&&s){s.r++;s.t=Date.now();save(m.id)} else if(!ok) grade(m.id,0);
+    quiz()});
+  else {$('#next').onclick=()=>{qz.n++;qz.q=makeQ(qmode);qz.a=null;quiz();window.scrollTo(0,0)};$('#det').onclick=()=>detail(m.id)}
+}
+
+let pf={q:'',ch:'all',party:'all',only:'all'};
+function people(){
+  const v=$('#view');
+  v.innerHTML=`<h2>People</h2><p class="sub">All 535 voting members seated January 3, 2027, plus 6 non-voting delegates.</p>
+   <input type="search" id="q" placeholder="Search name, state or district" value="${esc(pf.q)}" aria-label="Search">
+   <div class="chips" style="margin-top:10px">${[['ch','all','All'],['ch','Senate','Senate'],['ch','House','House'],['party','D','Democrats'],['party','R','Republicans'],['only','new','New in 2027'],['only','notes','My notes']].map(([k,val,l])=>`<button data-k="${k}" data-val="${val}" aria-pressed="${pf[k]===val}">${l}</button>`).join('')}</div>
+   <div class="list" id="list"></div>`;
+  const q=$('#q'); q.oninput=()=>{pf.q=q.value;list()};
+  v.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;pf[k]=pf[k]===b.dataset.val&&k!=='ch'?'all':b.dataset.val;people()});
+  list();
+}
+function list(){
+  const t=pf.q.trim().toLowerCase();
+  const r=M.filter(m=>(pf.ch==='all'||m.chamber===pf.ch)&&(pf.party==='all'||m.party===pf.party)&&(pf.only==='all'||(pf.only==='new'?m.new:S[m.id]&&S[m.id].n))
+    &&(!t||(m.name+' '+STATES[m.state]+' '+m.state+'-'+(m.district??'')+' '+m.state).toLowerCase().includes(t)));
+  const lvl=id=>{const s=C(id);return !s?'var(--line)':s.b>=4?'var(--main)':'var(--hot)'};
+  $('#list').innerHTML=r.length?r.map(m=>`<button class="item" data-id="${esc(m.id)}">${face(m,'')}<span class="grow"><b>${esc(m.name)}</b><small>${esc(m.party)} · ${esc(seat(m))}${m.new?' · new':''}</small></span><span class="dot" style="background:${lvl(m.id)}" aria-hidden="true"></span></button>`).join(''):'<p class="sub">No one matches.</p>';
+  $('#list').querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>detail(b.dataset.id));
+}
+
+function liLink(m){
+  const s=S[m.id];
+  if(s&&s.li&&/^https:\/\//.test(s.li)) return `<a href="${esc(s.li)}" target="_blank" rel="noopener">LinkedIn (yours)</a>`;
+  if(m.li) return `<a href="https://www.linkedin.com/in/${esc(encodeURIComponent(m.li))}" target="_blank" rel="noopener">LinkedIn profile</a>`;
+  return `<a href="https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent(m.name+' '+(m.chamber==='Senate'?'Senator':'Congress'))}" target="_blank" rel="noopener">Search LinkedIn</a>`;
+}
+function detail(id){
+  const m=byId[id], s=S[id]||{};
+  const flags=[m.flag==='newmap'?`${esc(STATES[m.state])} redrew its House map for 2026, so this district number is the new one and may not match older references.`:'',m.new&&!m.photo?'No official photo until the new Congress is sworn in on January 3, 2027.':''].filter(Boolean);
+  $('#sheet').innerHTML=`<div class="row"><span class="grow"></span><button id="close" aria-label="Close">Close</button></div>
+   <div class="flash">${face(m,'ph')}<div class="ans"><h3>${esc(m.name)}</h3><p><span class="tag" style="background:${pc(m.party)}">${esc(PARTY[m.party]||m.party)}</span> ${esc(seat(m))}${m.cls?` · Senate class ${m.cls} (term ends ${m.cls===1?2031:m.cls===2?2033:2029})`:''}</p>${m.role?`<p class="bg"><b>${esc(m.role)}</b></p>`:''}${m.cmte?`<p class="bg"><b>${esc(m.cmte)}</b></p>`:''}<p class="bg">${esc(m.bg)}</p></div></div>
+   ${flags.map(f=>`<p class="flag">${f}</p>`).join('')}
+   <div class="row links">${m.url&&/^https:\/\//.test(m.url)?`<a href="${esc(m.url)}" target="_blank" rel="noopener">Official site</a>`:''}${m.wiki?`<a href="https://en.wikipedia.org/wiki/${esc(encodeURIComponent(m.wiki.replace(/ /g,'_')))}" target="_blank" rel="noopener">Wikipedia</a>`:''}${liLink(m)}</div>
+   <label for="note">My notes</label><textarea id="note" rows="4" placeholder="Committees, where you met, something memorable…">${esc(s.n||'')}</textarea>
+   <label for="li">LinkedIn profile you have checked</label><input type="url" id="li" placeholder="https://www.linkedin.com/in/…" value="${esc(s.li||'')}">
+   <p class="note" id="saved">Notes save as you type.</p>`;
+  const up=(k,val)=>{const x=S[id]||(S[id]={});x[k]=val;x.t=Date.now();save(id);$('#saved').textContent='Saved.'};
+  $('#note').oninput=e=>up('n',e.target.value);
+  $('#li').onchange=e=>{const u=e.target.value.trim(); if(u&&!/^https:\/\/([a-z]+\.)?linkedin\.com\//i.test(u)){$('#saved').textContent='That does not look like a LinkedIn link starting with https://';return} up('li',u)};
+  $('#close').onclick=()=>$('#dlg').close();
+  $('#dlg').showModal();
+}
+$('#dlg').addEventListener('close',()=>{ if(view==='people') list(); if(view==='learn'&&shown) learn() });
+
+function progress(){
+  const v=$('#view'), seen=M.filter(m=>C(m.id)), known=M.filter(m=>C(m.id)&&C(m.id).b>=3), mast=M.filter(m=>C(m.id)&&C(m.id).b>=5);
+  const pct=(f,ch)=>{const a=M.filter(m=>m.chamber===ch);return Math.round(a.filter(f).length/a.length*100)};
+  const kf=m=>C(m.id)&&C(m.id).b>=3;
+  const due=M.filter(m=>C(m.id)&&C(m.id).d<=today()).length;
+  v.innerHTML=`<h2>${known.length} of ${M.length} known</h2><p class="sub">A face counts as known after three correct reviews spread over several days.</p>
+   <div class="big"><div><b>${ST.last>=today()-1?ST.streak:0}</b><small>day streak</small></div><div><b>${seen.length}</b><small>faces met</small></div><div><b>${due}</b><small>due today</small></div></div>
+   <div class="bars">
+    <div>Senate known<span><i style="width:${pct(kf,'Senate')}%"></i></span>${pct(kf,'Senate')}%</div>
+    <div>House known<span><i style="width:${pct(kf,'House')}%"></i></span>${pct(kf,'House')}%</div>
+    <div>Mastered<span><i style="width:${mast.length/M.length*100}%"></i></span>${mast.length}</div>
+    <div>Total XP<span><i style="width:${Math.min(100,ST.xp/50)}%"></i></span>${ST.xp}</div>
+   </div>
+   <p class="note">Your notes and progress are saved only on this phone. Make a backup now and then, and use it to move to a new phone.</p>
+   <p class="row"><button id="exp">Save a backup file</button><label class="row" style="margin:0"><span class="pri" style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:14px;cursor:pointer">Restore from backup</span><input type="file" id="imp" accept=".json,application/json" hidden></label></p><p class="note" id="bk"></p>
+   <details style="margin-top:20px"><summary>About the data</summary><p class="note">Roster for the 120th Congress (sworn in January 3, 2027), checked December 14, 2026 against final 2026 results: House 260 D, 175 R; Senate 54 D, 44 R, 2 independents. Sources: current members from the congress-legislators public dataset, updated with November 2026 results (and the December 12 Louisiana runoffs) from news reports and Wikipedia. Photos are official portraits; new members get theirs after January 3. Backgrounds list service history only. Party leaders for 2027: Schumer, Thune, Jeffries (Speaker-designate) and Jordan are confirmed; other leadership and all committee roles shown are from 2025–26, since 2027 committee leaders are chosen in January. LinkedIn: 67 members link to a profile listed in the congress-legislators dataset or on Wikidata, matched by congressional ID (or by name and office for new members); everyone else gets a LinkedIn search. You can save a profile you have checked yourself on any member's page.</p></details>
+   <p style="margin-top:20px"><button id="reset">Reset my progress</button></p><div id="confirm"></div>`;
+  $('#exp').onclick=()=>{const blob=new Blob([JSON.stringify({app:'know-your-congress',v:1,saved:new Date().toISOString(),S,ST})],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`congress-backup-${new Date().toLocaleDateString('en-CA')}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);$('#bk').textContent='Backup saved to your Files or Downloads.'};
+  $('#imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const o=JSON.parse(await f.text());if(o.app!=='know-your-congress'||typeof o.S!=='object'||typeof o.ST!=='object')throw 0;S=o.S;Object.assign(ST,o.ST);saveLocal();cur=null;hdr();progress();$('#bk').textContent='Backup restored.'}catch(x){$('#bk').textContent='That file is not a Know your Congress backup.'}};
+  $('#reset').onclick=()=>{$('#confirm').innerHTML=`<p class="flag">This clears your streak and review history. Your notes stay. <button id="yes">Yes, reset</button></p>`;
+    $('#yes').onclick=()=>{for(const k in S){S[k]={n:S[k].n||'',li:S[k].li||'',t:Date.now()};save(k)}
+      Object.assign(ST,{xp:0,streak:0,last:'',dayxp:0,t:Date.now()}); save(); cur=null; hdr(); progress()}};
+}
+
+const VIEWS={learn,quiz,people,progress};
+function render(){hdr(); VIEWS[view]()}
+function go(v){view=v; document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v?'page':'false')); if(location.hash!=='#'+v) history.replaceState(null,'','#'+v); render(); window.scrollTo(0,0)}
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>go(b.dataset.v));
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(VIEWS[h]&&h!==view)go(h)});
+
+loadLocal();
+const PH={};
+Promise.all([fetch('members.json').then(r=>r.json()),...[0,1,2,3,4].map(i=>fetch(`photos${i}.json`).then(r=>r.json()).then(o=>{Object.assign(PH,o);$('#view').innerHTML=`<p>Loading photos… ${Object.keys(PH).length}</p>`}))]).then(([d])=>{
+  M=d; deck=ST.deck||'MN'; byId=Object.fromEntries(M.map(m=>[m.id,m]));
+  const h=location.hash.slice(1); go(VIEWS[h]?h:'learn');
+}).catch(()=>{$('#view').innerHTML='<h2>Could not load members</h2><p class="sub">Check your connection and reload.</p>'});
+}
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
