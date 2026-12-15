@@ -317,7 +317,7 @@ function progress(){
 function settings(){
   const v=$('#view');
   v.innerHTML=`<h2>Settings</h2>
-   <h3 style="margin:18px 0 4px">Sync</h3><p class="note">Checks the website for new members, photos and app updates. Your notes and progress are kept.</p>
+   <h3 style="margin:18px 0 4px">Sync</h3><p class="note">Checks this website for app and member updates, then looks up official portraits online (from the public congress-legislators photo collection) for anyone still missing a photo. Your notes and progress are kept.</p>
    <p class="row"><button class="pri" id="sync">Sync now</button></p><p class="note" id="syncmsg">${ST.synced?'Last synced '+esc(ST.synced)+'.':''} Data version: ${esc(DATA.updated||'unknown')}, ${Object.keys(PH).length} photos.</p>
    <h3 style="margin:22px 0 4px">Backup</h3>
    <p class="note">Your notes and progress are saved only on this phone. Make a backup now and then, and use it to move to a new phone.</p>
@@ -331,6 +331,37 @@ function settings(){
     $('#yes').onclick=()=>{for(const k in S){S[k]={n:S[k].n||'',li:S[k].li||'',t:Date.now()};save(k)}
       Object.assign(ST,{xp:0,streak:0,last:'',dayxp:0,t:Date.now()}); save(); cur=null; hdr(); settings()}};
 }
+// Official portraits from the public congress-legislators project, for members the site has no photo for yet
+// (mostly new members, whose photos appear after they are sworn in on January 3, 2027).
+const SRC='https://raw.githubusercontent.com/unitedstates/';
+async function loadExtra(){
+  try{const r=await (await caches.open('kyc-extra')).match('extra-photos.json'); if(!r) return;
+    const o=await r.json(); for(const id in o) if(!PH[id]) PH[id]=o[id]; applyExtra()}catch(e){}
+}
+const applyExtra=()=>{for(const m of M) if(PH[m.id]) m.photo=true};
+async function webPhotos(){
+  const missing=M.filter(m=>!PH[m.id]&&m.name!=='Seat undecided'); if(!missing.length) return 0;
+  const list=await fetch(SRC+'congress-legislators/gh-pages/legislators-current.json',{cache:'no-store'}).then(r=>r.json());
+  const extra={}; let n=0;
+  for(const m of missing){
+    const want=m.chamber==='Senate'?'sen':'rep', ln=norm(m.last);
+    const hit=list.filter(x=>{const t=x.terms[x.terms.length-1];return t.type===want&&t.state===m.state&&(want==='sen'||t.district===m.district)&&norm(x.name.last)===ln});
+    if(hit.length!==1) continue;  // no confident match yet
+    try{
+      const r=await fetch(SRC+`images/gh-pages/congress/225x275/${hit[0].id.bioguide}.jpg`); if(!r.ok) continue;
+      const bmp=await createImageBitmap(await r.blob()); const c=document.createElement('canvas'); const k=Math.min(1,180/bmp.width);
+      c.width=Math.round(bmp.width*k); c.height=Math.round(bmp.height*k); c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+      extra[m.id]=c.toDataURL('image/jpeg',0.72); n++;
+    }catch(e){}
+  }
+  if(n){
+    const cache=await caches.open('kyc-extra'); const old=await cache.match('extra-photos.json'); const all=old?await old.json():{};
+    Object.assign(all,extra); await cache.put('extra-photos.json',new Response(JSON.stringify(all),{headers:{'content-type':'application/json'}}));
+    Object.assign(PH,extra); applyExtra();
+  }
+  return n;
+}
+
 async function sync(){
   const msg=$('#syncmsg'), btn=$('#sync'); btn.disabled=true; msg.textContent='Checking for updates…';
   try{
@@ -344,11 +375,14 @@ async function sync(){
     const added=newM.filter(m=>!oldIds.has(m.id)).length, changed=newM.filter(m=>oldIds.has(m.id)&&oldStr[m.id]!==JSON.stringify(m)).length;
     const photos=Object.keys(newPH).filter(k=>!PH[k]).length, gone=M.length-(newM.length-added);
     // refresh the offline copy so the new files survive without a connection
-    if('caches' in window) for(const k of (await caches.keys()).filter(k=>k.startsWith('kyc-'))){const c=await caches.open(k);for(const [f,r] of Object.entries(res)) await c.put(f,r.clone())}
+    if('caches' in window) for(const k of (await caches.keys()).filter(k=>k.startsWith('kyc-v'))){const c=await caches.open(k);for(const [f,r] of Object.entries(res)) await c.put(f,r.clone())}
     const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration(); if(reg) await reg.update().catch(()=>{});
     M=newM; byId=Object.fromEntries(M.map(m=>[m.id,m])); for(const k in PH) delete PH[k]; Object.assign(PH,newPH); DATA=data; cur=null;
+    if('caches' in window) await loadExtra();
+    msg.textContent='Looking for new official photos…';
+    const web=await webPhotos().catch(()=>0);
     ST.synced=new Date().toLocaleString([], {dateStyle:'medium',timeStyle:'short'}); ST.t=Date.now(); saveLocal(); settings();
-    const parts=[photos&&`${photos} new photo${photos>1?'s':''}`,added&&`${added} new member${added>1?'s':''}`,changed&&`${changed} updated member${changed>1?'s':''}`,gone>0&&`${gone} removed`].filter(Boolean);
+    const parts=[photos&&`${photos} new photo${photos>1?'s':''}`,web&&`${web} new official photo${web>1?'s':''} from the web`,added&&`${added} new member${added>1?'s':''}`,changed&&`${changed} updated member${changed>1?'s':''}`,gone>0&&`${gone} removed`].filter(Boolean);
     $('#syncmsg').textContent=(parts.length?'Updated: '+parts.join(', ')+'.':'Already up to date.')+` Data version: ${data.updated}.`+(reg&&reg.waiting?' A new app version is ready: close and reopen the app to use it.':'');
   }catch(e){ msg.textContent='Could not reach the website. Check your connection and try again.'; btn.disabled=false }
 }
@@ -362,8 +396,9 @@ window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(VIEW
 loadLocal();
 const PH={};
 let DATA={};
-fetch('data.json').then(r=>r.json()).catch(()=>({packs:5})).then(d=>{DATA=d;return Promise.all([fetch('members.json').then(r=>r.json()),...Array.from({length:d.packs||5},(_,i)=>i).map(i=>fetch(`photos${i}.json`).then(r=>r.json()).then(o=>{Object.assign(PH,o);$('#view').innerHTML=`<p>Loading photos… ${Object.keys(PH).length}</p>`}))]).then(([d])=>{
+fetch('data.json').then(r=>r.json()).catch(()=>({packs:5})).then(d=>{DATA=d;return Promise.all([fetch('members.json').then(r=>r.json()),...Array.from({length:d.packs||5},(_,i)=>i).map(i=>fetch(`photos${i}.json`).then(r=>r.json()).then(o=>{Object.assign(PH,o);$('#view').innerHTML=`<p>Loading photos… ${Object.keys(PH).length}</p>`}))]).then(async ([d])=>{
   M=d; deck=ST.deck||'MN'; byId=Object.fromEntries(M.map(m=>[m.id,m]));
+  if('caches' in window) await loadExtra();
   const h=location.hash.slice(1); go(VIEWS[h]?h:'learn');
 })}).catch(()=>{$('#view').innerHTML='<h2>Could not load members</h2><p class="sub">Check your connection and reload.</p>'});
 }
