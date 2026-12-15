@@ -205,8 +205,19 @@ function choices(m){
   const pick=[...shuffle(pool.filter(x=>x.state===m.state)),...shuffle(pool.filter(x=>x.party===m.party&&x.state!==m.state))];
   return shuffle([m.name,...[...new Set(pick.map(x=>x.name))].slice(0,3)]);
 }
+// Sounds are made on the fly with Web Audio, so there are no sound files to download.
+let AC;
+function sfx(kind){
+  if(ST.sound===false) return;
+  try{AC=AC||new (window.AudioContext||window.webkitAudioContext)(); if(AC.state==='suspended') AC.resume();
+    const tune=kind==='win'?[[523,0,.12],[659,.12,.12],[784,.24,.12],[1047,.36,.45]]:[[659,0,.09],[988,.09,.18]];
+    for(const [f,at,len] of tune){const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+at;
+      o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.25,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+len);
+      o.connect(g).connect(AC.destination);o.start(t);o.stop(t+len+.05)}
+  }catch(e){}
+}
 function answer(ok){
-  const m=cur; ans.ok=ok; grade(m.id,ok?1:0); award(ok?5:1);
+  const m=cur; ans.ok=ok; if(ok) sfx('ok'); grade(m.id,ok?1:0); award(ok?5:1);
   if(!ok) Q.splice(Math.min(3,Q.length),0,m);
   learn();
 }
@@ -271,7 +282,7 @@ function quiz(){
    <div class="opts">${q.opts.map((o,i)=>`<button data-i="${i}" class="${qz.a===null?'':o===q.right?'ok':(qz.a===i?'no':'')}" ${qz.a===null?'':'disabled'}>${esc(o)}</button>`).join('')}</div>
    ${qz.a===null?'':`<p class="bg"><b>${esc(m.name)}</b>, ${esc(PARTY[m.party]||'')} · ${esc(seat(m))}. ${esc(m.bg)}</p><p class="row"><button class="pri grow" id="next">Next</button><button id="det">Details</button></p>`}`;
   if(qz.a===null) v.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{
-    const i=+b.dataset.i, ok=q.opts[i]===q.right; qz.a=i; if(ok){qz.ok++;award(3)}
+    const i=+b.dataset.i, ok=q.opts[i]===q.right; qz.a=i; if(ok){qz.ok++;award(3);sfx(qz.ok===10?'win':'ok')}
     const s=C(m.id); if(ok&&s){s.r++;s.t=Date.now();save(m.id)} else if(!ok) grade(m.id,0);
     quiz()});
   else {$('#next').onclick=()=>{qz.n++;qz.q=makeQ(qmode);qz.a=null;quiz();window.scrollTo(0,0)};$('#det').onclick=()=>detail(m.id)}
@@ -343,12 +354,16 @@ function settings(){
   v.innerHTML=`<h2>Settings</h2>
    <h3 style="margin:18px 0 4px">Sync</h3><p class="note">Checks this website for app and member updates, then looks up official portraits online (from the public congress-legislators photo collection) for anyone still missing a photo. Your notes and progress are kept.</p>
    <p class="row"><button class="pri" id="sync">Sync now</button></p><p class="note" id="syncmsg">${ST.synced?'Last synced '+esc(ST.synced)+'.':''} Data version: ${esc(DATA.updated||'unknown')}, ${Object.keys(PH).length} photos.</p>
+   <h3 style="margin:22px 0 4px">Sound</h3>
+   <label class="row" style="margin:0;min-height:44px;cursor:pointer"><input type="checkbox" id="snd" style="width:22px;height:22px" ${ST.sound!==false?'checked':''}> Play sounds for right answers and a perfect quiz</label>
+   <p class="note">If you hear nothing, check that your iPhone's ring/silent switch is not on silent.</p>
    <h3 style="margin:22px 0 4px">Backup</h3>
    <p class="note">Your notes and progress are saved only on this phone. Make a backup now and then, and use it to move to a new phone.</p>
    <p class="row"><button id="exp">Save a backup file</button><label class="row" style="margin:0"><span class="pri" style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:14px;cursor:pointer">Restore from backup</span><input type="file" id="imp" accept=".json,application/json" hidden></label></p><p class="note" id="bk"></p>
    <details style="margin-top:20px"><summary>About the data</summary><p class="note">Roster for the 120th Congress (sworn in January 3, 2027), checked December 14, 2026 against final 2026 results: House 260 D, 175 R; Senate 54 D, 44 R, 2 independents. Sources: current members from the congress-legislators public dataset, updated with November 2026 results (and the December 12 Louisiana runoffs) from news reports and Wikipedia. Photos are official portraits; new members get theirs after January 3. Backgrounds list service history only. Party leaders for 2027: Schumer, Thune, Jeffries (Speaker-designate) and Jordan are confirmed; other leadership and all committee roles shown are from 2025–26, since 2027 committee leaders are chosen in January. LinkedIn: 67 members link to a profile listed in the congress-legislators dataset or on Wikidata, matched by congressional ID (or by name and office for new members); everyone else gets a LinkedIn search. You can save a profile you have checked yourself on any member's page.</p></details>
    <p style="margin-top:20px"><button id="reset">Reset my progress</button></p><div id="confirm"></div>`;
   $('#sync').onclick=sync;
+  $('#snd').onchange=e=>{ST.sound=e.target.checked;ST.t=Date.now();save();sfx('ok')};
   $('#exp').onclick=()=>{const blob=new Blob([JSON.stringify({app:'know-your-congress',v:1,saved:new Date().toISOString(),S,ST})],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`congress-backup-${new Date().toLocaleDateString('en-CA')}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);$('#bk').textContent='Backup saved to your Files or Downloads.'};
   $('#imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const o=JSON.parse(await f.text());if(o.app!=='know-your-congress'||typeof o.S!=='object'||typeof o.ST!=='object')throw 0;S=o.S;Object.assign(ST,o.ST);saveLocal();cur=null;hdr();settings();$('#bk').textContent='Backup restored.'}catch(x){$('#bk').textContent='That file is not a Know your Congress backup.'}};
   $('#reset').onclick=()=>{$('#confirm').innerHTML=`<p class="flag">This clears your streak and review history. Your notes stay. <button id="yes">Yes, reset</button></p>`;
