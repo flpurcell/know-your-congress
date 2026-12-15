@@ -80,25 +80,29 @@ label{font-weight:600;font-size:15px;display:block;margin:14px 0 6px}
 .chips button[aria-pressed=true]{background:var(--main);color:var(--main-ink)}
 .done{font-size:64px;line-height:1}
 /* Learn and Quiz fit one phone screen: photo scales with screen height */
-body.cq header{padding:calc(8px + env(safe-area-inset-top)) 16px 8px}
+body.cq{height:100dvh;padding-bottom:0;display:flex;flex-direction:column;overflow:hidden}
+body.cq header{flex:none;padding:calc(8px + env(safe-area-inset-top)) 16px 8px}
 body.cq header h1{font-size:18px}
 body.cq .pill{padding:4px 10px;font-size:14px}
-body.cq main{padding:8px 16px}
-body.cq h2{font-size:22px;margin:2px 0}
-body.cq .sub{font-size:14px;margin:0 0 4px}
-body.cq .goal{height:8px;margin:4px 0 8px}
-body.cq .flash{padding:8px;margin:6px 0;border-radius:18px}
-body.cq .flash :is(.ph,.ini){--h:min(184px,calc(100svh - 470px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));height:max(96px,var(--h));width:auto;aspect-ratio:180/220;font-size:36px}
-body.cq .flash.done :is(.ph,.ini){height:max(80px,calc(var(--h) - 100px))}
-body.cq :is(.flag,.bg){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
-@media(max-height:620px){body.cq h2{display:none}body.cq header{padding-block:calc(4px + env(safe-area-inset-top)) 4px}body.cq .flash :is(.ph,.ini){--h:min(184px,calc(100svh - 420px))}body.cq .flash.done :is(.ph,.ini){height:64px}body.cq :is(.flag,.bg){-webkit-line-clamp:2;margin:4px 0}body.cq .opts button{min-height:40px;padding:5px 12px}body.cq .goal{margin:2px 0 4px}}
-body.cq .clue{margin-top:4px;font-size:13px}
-body.cq .q{font-size:18px;margin:4px 0 0}
-body.cq .opts{gap:6px;margin-top:6px}
-body.cq .opts button{min-height:44px;padding:7px 14px;font-size:16px}
-body.cq .flag{padding:6px 10px;margin:6px 0;font-size:14px;line-height:1.35}
-body.cq .bg{font-size:14px;margin:6px 0}
+/* main fills what header and the fixed nav leave; the photo flexes to the leftover space */
+body.cq main{flex:1 1 auto;min-height:0;width:100%;box-sizing:border-box;overflow-y:auto;display:flex;flex-direction:column;padding:6px 16px calc(66px + env(safe-area-inset-bottom))}
+body.cq main>*{flex:none}
+body.cq h2{font-size:20px;margin:0}
+body.cq .sub{font-size:14px;margin:0 0 2px}
+body.cq .goal{height:8px;margin:2px 0 6px}
+body.cq main>.flash{flex:1 1 0;min-height:72px;max-height:236px;padding:6px;margin:4px 0;border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
+body.cq .flash :is(.ph,.ini){flex:1 1 0;min-height:0;height:auto;max-height:220px;width:auto;aspect-ratio:180/220;font-size:36px}
+body.cq .flash.done{max-height:150px}
+body.cq .clue{margin-top:4px;font-size:13px;flex:none}
+body.cq .q{font-size:18px;margin:4px 0 0;flex:none}
+body.cq .opts{gap:6px;margin-top:4px}
+body.cq .opts button{min-height:42px;padding:6px 14px;font-size:16px}
+body.cq :is(.flag,.bg){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;padding:0 10px;border-block:6px solid transparent;margin:6px 0;font-size:14px;line-height:1.35}
+body.cq .row{margin:4px 0}
 body.cq #tf input{min-height:44px!important}
+body.cq label[for=deck]{display:none}
+body.cq #deck{min-height:38px;padding:6px 10px;font-size:15px;margin-top:6px}
+@media(max-height:620px){body.cq h2{display:none}body.cq header{padding-block:calc(4px + env(safe-area-inset-top)) 4px}body.cq :is(.flag,.bg){-webkit-line-clamp:2}body.cq .opts button{min-height:38px;padding:4px 12px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -422,7 +426,11 @@ fetch('data.json').then(r=>r.json()).catch(()=>({packs:5})).then(d=>{DATA=d;retu
   const h=location.hash.slice(1); go(VIEWS[h]?h:'learn');
 })}).catch(()=>{$('#view').innerHTML='<h2>Could not load members</h2><p class="sub">Check your connection and reload.</p>'});
 }
-if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator){
+  // a new version took over: reload once so it shows now, not on the next open
+  if(navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange',()=>location.reload(),{once:true});
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
 </script>
 </body>
 </html>
