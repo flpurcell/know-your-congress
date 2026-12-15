@@ -26,7 +26,7 @@ header h1{font-size:22px;line-height:1.05;margin:0;font-weight:800;flex:1}
 .pill{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.16);border-radius:99px;padding:6px 12px;font-weight:800;font-size:15px}
 .flame{width:16px;height:18px;fill:var(--hot)}
 main{max-width:640px;margin:0 auto;padding:16px}
-nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
 nav button{background:none;border-radius:0;min-height:60px;font-size:13px;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px}
 nav button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2}
 nav button[aria-current=page]{color:var(--main)}
@@ -94,6 +94,7 @@ label{font-weight:600;font-size:15px;display:block;margin:14px 0 6px}
   <button data-v="quiz"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.7M12 17h.01"/></svg>Quiz</button>
   <button data-v="people"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/></svg>People</button>
   <button data-v="progress"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Progress</button>
+  <button data-v="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>Settings</button>
 </nav>
 <dialog id="dlg"><div class="sheet" id="sheet"></div></dialog>
 <script>
@@ -309,18 +310,50 @@ function progress(){
     <div>Mastered<span><i style="width:${mast.length/M.length*100}%"></i></span>${mast.length}</div>
     <div>Total XP<span><i style="width:${Math.min(100,ST.xp/50)}%"></i></span>${ST.xp}</div>
    </div>
+`;
+}
+
+// ---------- settings and sync ----------
+function settings(){
+  const v=$('#view');
+  v.innerHTML=`<h2>Settings</h2>
+   <h3 style="margin:18px 0 4px">Sync</h3><p class="note">Checks the website for new members, photos and app updates. Your notes and progress are kept.</p>
+   <p class="row"><button class="pri" id="sync">Sync now</button></p><p class="note" id="syncmsg">${ST.synced?'Last synced '+esc(ST.synced)+'.':''} Data version: ${esc(DATA.updated||'unknown')}, ${Object.keys(PH).length} photos.</p>
+   <h3 style="margin:22px 0 4px">Backup</h3>
    <p class="note">Your notes and progress are saved only on this phone. Make a backup now and then, and use it to move to a new phone.</p>
    <p class="row"><button id="exp">Save a backup file</button><label class="row" style="margin:0"><span class="pri" style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:14px;cursor:pointer">Restore from backup</span><input type="file" id="imp" accept=".json,application/json" hidden></label></p><p class="note" id="bk"></p>
    <details style="margin-top:20px"><summary>About the data</summary><p class="note">Roster for the 120th Congress (sworn in January 3, 2027), checked December 14, 2026 against final 2026 results: House 260 D, 175 R; Senate 54 D, 44 R, 2 independents. Sources: current members from the congress-legislators public dataset, updated with November 2026 results (and the December 12 Louisiana runoffs) from news reports and Wikipedia. Photos are official portraits; new members get theirs after January 3. Backgrounds list service history only. Party leaders for 2027: Schumer, Thune, Jeffries (Speaker-designate) and Jordan are confirmed; other leadership and all committee roles shown are from 2025–26, since 2027 committee leaders are chosen in January. LinkedIn: 67 members link to a profile listed in the congress-legislators dataset or on Wikidata, matched by congressional ID (or by name and office for new members); everyone else gets a LinkedIn search. You can save a profile you have checked yourself on any member's page.</p></details>
    <p style="margin-top:20px"><button id="reset">Reset my progress</button></p><div id="confirm"></div>`;
+  $('#sync').onclick=sync;
   $('#exp').onclick=()=>{const blob=new Blob([JSON.stringify({app:'know-your-congress',v:1,saved:new Date().toISOString(),S,ST})],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`congress-backup-${new Date().toLocaleDateString('en-CA')}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);$('#bk').textContent='Backup saved to your Files or Downloads.'};
-  $('#imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const o=JSON.parse(await f.text());if(o.app!=='know-your-congress'||typeof o.S!=='object'||typeof o.ST!=='object')throw 0;S=o.S;Object.assign(ST,o.ST);saveLocal();cur=null;hdr();progress();$('#bk').textContent='Backup restored.'}catch(x){$('#bk').textContent='That file is not a Know your Congress backup.'}};
+  $('#imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const o=JSON.parse(await f.text());if(o.app!=='know-your-congress'||typeof o.S!=='object'||typeof o.ST!=='object')throw 0;S=o.S;Object.assign(ST,o.ST);saveLocal();cur=null;hdr();settings();$('#bk').textContent='Backup restored.'}catch(x){$('#bk').textContent='That file is not a Know your Congress backup.'}};
   $('#reset').onclick=()=>{$('#confirm').innerHTML=`<p class="flag">This clears your streak and review history. Your notes stay. <button id="yes">Yes, reset</button></p>`;
     $('#yes').onclick=()=>{for(const k in S){S[k]={n:S[k].n||'',li:S[k].li||'',t:Date.now()};save(k)}
-      Object.assign(ST,{xp:0,streak:0,last:'',dayxp:0,t:Date.now()}); save(); cur=null; hdr(); progress()}};
+      Object.assign(ST,{xp:0,streak:0,last:'',dayxp:0,t:Date.now()}); save(); cur=null; hdr(); settings()}};
+}
+async function sync(){
+  const msg=$('#syncmsg'), btn=$('#sync'); btn.disabled=true; msg.textContent='Checking for updates…';
+  try{
+    const get=async f=>{const r=await fetch(f,{cache:'no-store'}); if(!r.ok) throw new Error(f); return r};
+    const data=await (await get('data.json')).clone().json();
+    const res={'data.json':await get('data.json'),'members.json':await get('members.json')};
+    for(let i=0;i<data.packs;i++) res[`photos${i}.json`]=await get(`photos${i}.json`);
+    const newM=await res['members.json'].clone().json(), newPH={};
+    for(let i=0;i<data.packs;i++) Object.assign(newPH,await res[`photos${i}.json`].clone().json());
+    const oldIds=new Set(M.map(m=>m.id)), oldStr=Object.fromEntries(M.map(m=>[m.id,JSON.stringify(m)]));
+    const added=newM.filter(m=>!oldIds.has(m.id)).length, changed=newM.filter(m=>oldIds.has(m.id)&&oldStr[m.id]!==JSON.stringify(m)).length;
+    const photos=Object.keys(newPH).filter(k=>!PH[k]).length, gone=M.length-(newM.length-added);
+    // refresh the offline copy so the new files survive without a connection
+    if('caches' in window) for(const k of (await caches.keys()).filter(k=>k.startsWith('kyc-'))){const c=await caches.open(k);for(const [f,r] of Object.entries(res)) await c.put(f,r.clone())}
+    const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration(); if(reg) await reg.update().catch(()=>{});
+    M=newM; byId=Object.fromEntries(M.map(m=>[m.id,m])); for(const k in PH) delete PH[k]; Object.assign(PH,newPH); DATA=data; cur=null;
+    ST.synced=new Date().toLocaleString([], {dateStyle:'medium',timeStyle:'short'}); ST.t=Date.now(); saveLocal(); settings();
+    const parts=[photos&&`${photos} new photo${photos>1?'s':''}`,added&&`${added} new member${added>1?'s':''}`,changed&&`${changed} updated member${changed>1?'s':''}`,gone>0&&`${gone} removed`].filter(Boolean);
+    $('#syncmsg').textContent=(parts.length?'Updated: '+parts.join(', ')+'.':'Already up to date.')+` Data version: ${data.updated}.`+(reg&&reg.waiting?' A new app version is ready: close and reopen the app to use it.':'');
+  }catch(e){ msg.textContent='Could not reach the website. Check your connection and try again.'; btn.disabled=false }
 }
 
-const VIEWS={learn,quiz,people,progress};
+const VIEWS={learn,quiz,people,progress,settings};
 function render(){hdr(); VIEWS[view]()}
 function go(v){view=v; document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v?'page':'false')); if(location.hash!=='#'+v) history.replaceState(null,'','#'+v); render(); window.scrollTo(0,0)}
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>go(b.dataset.v));
@@ -328,10 +361,11 @@ window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(VIEW
 
 loadLocal();
 const PH={};
-Promise.all([fetch('members.json').then(r=>r.json()),...[0,1,2,3,4].map(i=>fetch(`photos${i}.json`).then(r=>r.json()).then(o=>{Object.assign(PH,o);$('#view').innerHTML=`<p>Loading photos… ${Object.keys(PH).length}</p>`}))]).then(([d])=>{
+let DATA={};
+fetch('data.json').then(r=>r.json()).catch(()=>({packs:5})).then(d=>{DATA=d;return Promise.all([fetch('members.json').then(r=>r.json()),...Array.from({length:d.packs||5},(_,i)=>i).map(i=>fetch(`photos${i}.json`).then(r=>r.json()).then(o=>{Object.assign(PH,o);$('#view').innerHTML=`<p>Loading photos… ${Object.keys(PH).length}</p>`}))]).then(([d])=>{
   M=d; deck=ST.deck||'MN'; byId=Object.fromEntries(M.map(m=>[m.id,m]));
   const h=location.hash.slice(1); go(VIEWS[h]?h:'learn');
-}).catch(()=>{$('#view').innerHTML='<h2>Could not load members</h2><p class="sub">Check your connection and reload.</p>'});
+})}).catch(()=>{$('#view').innerHTML='<h2>Could not load members</h2><p class="sub">Check your connection and reload.</p>'});
 }
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>

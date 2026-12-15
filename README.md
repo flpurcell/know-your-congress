@@ -16,3 +16,9 @@ Open the site in Safari, tap Share, then Add to Home Screen.
 After changing any file, edit `VERSION` in `sw.js` so phones pick up the new files.
 
 Data: unitedstates/congress-legislators (public domain), 2026 election results from news reports and Wikipedia, LinkedIn IDs from Wikidata.
+
+## Updating the data
+1. Replace `members.json` and the `photosN.json` packs.
+2. In `data.json`, set `updated` to today's date and `packs` to the number of photo packs.
+3. If `sw.js` or `index.html` changed, bump `VERSION` in `sw.js`.
+4. On the phone, open Settings and tap **Sync now**.
