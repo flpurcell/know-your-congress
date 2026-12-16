@@ -139,7 +139,9 @@ const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a
 const seat=m=>m.chamber==='Senate'?`Senator · ${STATES[m.state]}`:(['DC','PR','GU','VI','AS','MP'].includes(m.state)?`Delegate · ${STATES[m.state]}`:`Rep · ${m.state}-${m.district===0?'At large':m.district}`);
 const pc=p=>`var(--${PARTY[p]?p:'I'})`;
 const initials=m=>(m.first[0]||'')+(m.last[0]||'');
-const face=(m,cls)=>m.photo&&PH[m.id]?`<img class="${cls}" src="${PH[m.id]}" alt="Photo of ${esc(m.name)}" loading="lazy">`:`<div class="${cls==='ph'?'ini':'mini'}" style="background:${pc(m.party)}" aria-label="No photo yet">${esc(initials(m))}</div>`;
+// quiz=true while a question is open: a plain silhouette, never initials, and an alt text that doesn't give the name away
+const SIL='<svg viewBox="0 0 24 24" width="62%" height="62%" fill="rgba(255,255,255,.85)" aria-hidden="true"><circle cx="12" cy="8" r="4.5"/><path d="M3 23c0-5 4-8.5 9-8.5s9 3.5 9 8.5z"/></svg>';
+const face=(m,cls,quiz)=>m.photo&&PH[m.id]?`<img class="${cls}" src="${PH[m.id]}" alt="${quiz?'Photo of this member':'Photo of '+esc(m.name)}" loading="lazy">`:`<div class="${cls==='ph'?'ini':'mini'}" style="background:${pc(m.party)}" aria-label="No photo yet">${quiz?SIL:esc(initials(m))}</div>`;
 const voting=m=>!['DC','PR','GU','VI','AS','MP'].includes(m.state);
 
 // ---------- storage: private db docs, with a local copy ----------
@@ -237,7 +239,7 @@ function learn(){
   const m=cur, c=C(m.id), typed=c&&c.r>=3, isNew=!c, nm=missed().length;
   const feedback=ans&&ans.ok!=null?`<p class="flag" style="background:${ans.ok?'light-dark(#dcf5e7,#123524)':'light-dark(#fde3dc,#4a221a)'}"><b>${ans.ok?'Right!':'Not quite. It’s '+esc(m.name)+'.'}</b> ${esc(PARTY[m.party]||'')} · ${esc(seat(m))}. ${esc(fact(m))}${S[m.id]&&S[m.id].n?`<br><b>Your note:</b> ${esc(S[m.id].n)}`:''}</p><p class="row"><button class="pri grow" id="cont">Continue</button><button id="det">Details</button></p>`:'';
   v.innerHTML=`<h2>${typed?'Type the name':'Who is this?'}</h2><p class="sub">${Q.length+1} left${deck==='missed'?' in missed faces':' today'}${isNew?' · new face':''}${nm&&deck!=='missed'?` · <a href="#" id="rev">review ${nm} missed</a>`:''}</p>${goalBar()}
-  <div class="flash${ans?' done':''}">${face(m,'ph')}${m.photo?'':`<p class="clue">${esc(seat(m))} · ${esc(PARTY[m.party]||'')}<br>No official photo yet: guess from the seat.</p>`}</div>
+  <div class="flash${ans?' done':''}">${face(m,'ph',!ans)}${m.photo?'':`<p class="clue">${esc(seat(m))} · ${esc(PARTY[m.party]||'')}<br>No official photo yet: guess from the seat.</p>`}</div>
   ${typed?`<form id="tf" class="row"><input id="ti" class="grow" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="First and last name" aria-label="Name" ${ans?'disabled':''} value="${esc(ans&&ans.typed||'')}" style="min-height:48px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);font-size:17px">${ans?'':'<button class="pri">Check</button>'}</form>${ans?'':'<p><button id="idk">I don’t know</button></p>'}`
     :`<div class="opts">${opts.map((o,i)=>`<button data-i="${i}" class="${!ans?'':o===m.name?'ok':(ans.pick===i?'no':'')}" ${ans?'disabled':''}>${esc(o)}</button>`).join('')}</div>`}
   ${feedback}${ans?'':deckPicker()}`;
@@ -278,7 +280,7 @@ function quiz(){
   if(qz.n>=10){v.innerHTML=`<h2>${qz.ok} of 10</h2><p class="sub">${qz.ok>=8?'Strong round.':qz.ok>=5?'Good progress.':'These faces will come back in Learn.'} You earned ${qz.ok*3} XP.</p>${goalBar()}<p class="row"><button class="pri" id="again">Play again</button><button id="back">Change settings</button></p>`;
     $('#again').onclick=()=>{qz={n:0,ok:0,q:makeQ(qmode),a:null};quiz()};$('#back').onclick=()=>{qz=null;quiz()};return}
   const q=qz.q, m=q.m;
-  v.innerHTML=`<p class="sub" style="margin-top:6px">Question ${qz.n+1} of 10 · ${qz.ok} right</p>${goalBar()}<div class="flash${qz.a===null?'':' done'}">${q.img?face(m,'ph'):''}<p class="q">${q.ask}</p></div>
+  v.innerHTML=`<p class="sub" style="margin-top:6px">Question ${qz.n+1} of 10 · ${qz.ok} right</p>${goalBar()}<div class="flash${qz.a===null?'':' done'}">${q.img?face(m,'ph',qz.a===null):''}<p class="q">${q.ask}</p></div>
    <div class="opts">${q.opts.map((o,i)=>`<button data-i="${i}" class="${qz.a===null?'':o===q.right?'ok':(qz.a===i?'no':'')}" ${qz.a===null?'':'disabled'}>${esc(o)}</button>`).join('')}</div>
    ${qz.a===null?'':`<p class="bg"><b>${esc(m.name)}</b>, ${esc(PARTY[m.party]||'')} · ${esc(seat(m))}. ${esc(m.bg)}</p><p class="row"><button class="pri grow" id="next">Next</button><button id="det">Details</button></p>`}`;
   if(qz.a===null) v.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{
